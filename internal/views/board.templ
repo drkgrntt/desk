@@ -1,0 +1,167 @@
+package views
+
+import "desk/internal/board"
+
+templ itemCard(i board.Item) {
+	<li class="item">
+		<div class="item-body">
+			<a href={ templ.SafeURL(path("items", i.ID)) }>{ i.Title }</a>
+			<p class="muted">
+				{ i.Project } ·
+				if i.Kind == "task" {
+					task
+				} else {
+					{ i.Type }
+				}
+			</p>
+		</div>
+	</li>
+}
+
+templ Board(d BoardData) {
+	@Layout("Board", "/") {
+		@PageHeader("Board")
+		@ErrorMessage(d.Error)
+		if len(d.Projects) == 0 {
+			<p><a href="/projects">Add a project</a> to get started.</p>
+		} else {
+			<nav class="filters" aria-label="More">
+				<a class="button button-quiet" href="/later">Later</a>
+				<a class="button button-quiet" href="/wontdo">Won't do</a>
+			</nav>
+			<div class="columns">
+				for _, s := range BoardColumns {
+					<section>
+						<h2>{ board.Label(s) }</h2>
+						<ul class="items">
+							for _, i := range column(d.Items, s) {
+								@itemCard(i)
+							}
+						</ul>
+					</section>
+				}
+			</div>
+			<h2>New task</h2>
+			<form method="post" action="/items" class="form">
+				<div class="field">
+					<label for="project_id">Project</label>
+					<select id="project_id" name="project_id">
+						for _, p := range d.Projects {
+							<option value={ p.ID.String() } selected?={ p.ID == d.Project }>{ p.Name }</option>
+						}
+					</select>
+				</div>
+				@FormField("Title", "title", "text", "", templ.Attributes{"required": true, "maxlength": "200"})
+				@TextArea("Details", "body", "", nil)
+				<div class="actions"><button type="submit">Add task</button></div>
+			</form>
+		}
+	}
+}
+
+templ ItemList(heading, active, empty string, items []board.Item) {
+	@Layout(heading, active) {
+		@PageHeader(heading)
+		if len(items) == 0 {
+			@EmptyState(empty)
+		}
+		<ul class="items">
+			for _, i := range items {
+				@itemCard(i)
+			}
+		</ul>
+	}
+}
+
+templ ItemPage(d ItemData) {
+	@Layout(d.Item.Title, "") {
+		@PageHeader(d.Item.Title)
+		@ErrorMessage(d.Error)
+		<p class="muted">
+			{ d.Item.Project } · { d.Item.Type } { d.Item.Kind } · { when(d.Item.CreatedAt, d.Location) }
+			if d.Item.ReporterEmail != "" {
+				· { d.Item.ReporterName } { d.Item.ReporterEmail }
+			}
+		</p>
+		if d.Item.PageURL != "" {
+			<p class="muted">Page: { d.Item.PageURL }</p>
+		}
+		<p class="text">{ d.Item.Body }</p>
+		<form method="post" action={ templ.SafeURL(path("items", d.Item.ID) + "/status") } class="inline-form">
+			<label class="visually-hidden" for="status">Status</label>
+			<select id="status" name="status">
+				for _, s := range board.Statuses {
+					<option value={ s } selected?={ s == d.Item.Status }>{ board.Label(s) }</option>
+				}
+			</select>
+			<button type="submit">Move</button>
+		</form>
+		<h2>History</h2>
+		<ul class="items">
+			for _, c := range d.History {
+				<li class="item">
+					<div class="item-body">
+						<p class="muted">
+							{ who(c) } · { when(c.CreatedAt, d.Location) } ·
+							if c.Kind == "reply" {
+								sender can see this
+							} else {
+								private
+							}
+						</p>
+						<p class="text">{ c.Body }</p>
+					</div>
+				</li>
+			}
+		</ul>
+		<form method="post" action={ templ.SafeURL(path("items", d.Item.ID) + "/comments") } class="form">
+			@TextArea("Add a note or reply", "body", "", templ.Attributes{"required": true})
+			<div class="actions">
+				<button type="submit" name="kind" value="note">Save private note</button>
+				if d.Item.Kind == "feedback" {
+					<button type="submit" name="kind" value="reply" class="button-quiet">Reply to sender (emails them)</button>
+				}
+			</div>
+		</form>
+	}
+}
+
+templ Projects(d ProjectsData) {
+	@Layout("Projects", "/projects") {
+		@PageHeader("Projects")
+		@ErrorMessage(d.Error)
+		<ul class="items">
+			for _, p := range d.Projects {
+				<li class="item">
+					<div class="item-body">
+						<span>{ p.Name }</span>
+						if p.Secret != "" {
+							<details>
+								<summary>Connect this app</summary>
+								<p class="muted">Set these in the app's .env. Treat the secret like a password.</p>
+								<pre><code>DESK_URL={ d.BaseURL }
+DESK_PROJECT_ID={ p.ID.String() }
+DESK_SECRET={ p.Secret }</code></pre>
+								<form method="post" action={ templ.SafeURL(path("projects", p.ID) + "/rotate") }>
+									<p class="muted">A new secret turns off the old one. Update the app's .env after.</p>
+									<button type="submit" class="button-quiet">New secret</button>
+								</form>
+							</details>
+						}
+					</div>
+				</li>
+			}
+		</ul>
+		<h2>New project</h2>
+		<form method="post" action="/projects" class="form">
+			@FormField("Name", "name", "text", "", templ.Attributes{"required": true, "maxlength": "100"})
+			<fieldset>
+				<legend>Feedback types</legend>
+				for _, t := range board.Types {
+					<label><input type="checkbox" name={ "type_" + t } value="1" checked/> { title(t) }</label>
+				}
+			</fieldset>
+			<div class="actions"><button type="submit">Add project</button></div>
+		</form>
+	}
+}

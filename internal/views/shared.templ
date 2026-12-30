@@ -1,0 +1,36 @@
+package views
+
+// PageHeader is the page title. Children become the action buttons.
+templ PageHeader(title string) {
+	<div class="page-header">
+		<h1>{ title }</h1>
+		<div class="actions">
+			{ children... }
+		</div>
+	</div>
+}
+
+// FormField is a labelled input. name doubles as the id.
+templ FormField(label, name, inputType, value string, attrs templ.Attributes) {
+	<div class="field">
+		<label for={ name }>{ label }</label>
+		<input id={ name } name={ name } type={ inputType } value={ value } { attrs... }/>
+	</div>
+}
+
+templ TextArea(label, name, value string, attrs templ.Attributes) {
+	<div class="field">
+		<label for={ name }>{ label }</label>
+		<textarea id={ name } name={ name } rows="5" maxlength="5000" { attrs... }>{ value }</textarea>
+	</div>
+}
+
+templ ErrorMessage(message string) {
+	if message != "" {
+		<p class="error" role="alert">{ message }</p>
+	}
+}
+
+templ EmptyState(message string) {
+	<p class="empty">{ message }</p>
+}

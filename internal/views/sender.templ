@@ -1,0 +1,79 @@
+package views
+
+import "desk/internal/board"
+
+// senderShell has none of the team's navigation.
+templ senderShell(d SenderData) {
+	@document("Feedback for " + d.Project.Name) {
+		<main class="page page-read">
+			<h1>Feedback for { d.Project.Name }</h1>
+			<p class="muted">Signed in as { d.Email }</p>
+			@ErrorMessage(d.Error)
+			{ children... }
+		</main>
+	}
+}
+
+templ SenderHome(d SenderData) {
+	@senderShell(d) {
+		if d.Sent {
+			<p role="status">Thanks, we got it.</p>
+		}
+		<form method="post" action={ templ.SafeURL(senderBase(d)) } class="form">
+			<div class="field">
+				<label for="type">Type</label>
+				<select id="type" name="type">
+					for _, t := range d.Project.Types {
+						<option value={ t }>{ title(t) }</option>
+					}
+				</select>
+			</div>
+			@TextArea("What happened, or what would you like?", "body", "", templ.Attributes{"required": true})
+			<div class="actions"><button type="submit">Send</button></div>
+		</form>
+		<h2>My feedback</h2>
+		if len(d.Items) == 0 {
+			@EmptyState("Nothing sent yet.")
+		}
+		<ul class="items">
+			for _, i := range d.Items {
+				<li class="item">
+					<div class="item-body">
+						<a href={ templ.SafeURL(senderBase(d) + path("items", i.ID)) }>{ i.Title }</a>
+						<p class="muted">{ board.SenderLabel(i.Status) }</p>
+					</div>
+				</li>
+			}
+		</ul>
+	}
+}
+
+templ SenderItem(d SenderData) {
+	@senderShell(d) {
+		<p><a href={ templ.SafeURL(senderBase(d)) }>Back</a></p>
+		<h2>{ d.Item.Title }</h2>
+		<p class="muted">{ board.SenderLabel(d.Item.Status) } · { when(d.Item.CreatedAt, d.Location) }</p>
+		<p class="text">{ d.Item.Body }</p>
+		<ul class="items">
+			for _, c := range d.History {
+				<li class="item">
+					<div class="item-body">
+						<p class="muted">
+							if c.FromSender {
+								You
+							} else {
+								{ who(c) }
+							}
+							· { when(c.CreatedAt, d.Location) }
+						</p>
+						<p class="text">{ c.Body }</p>
+					</div>
+				</li>
+			}
+		</ul>
+		<form method="post" action={ templ.SafeURL(senderBase(d) + path("items", d.Item.ID) + "/reply") } class="form">
+			@TextArea("Reply", "body", "", templ.Attributes{"required": true})
+			<div class="actions"><button type="submit">Send reply</button></div>
+		</form>
+	}
+}

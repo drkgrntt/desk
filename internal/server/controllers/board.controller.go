@@ -1,0 +1,167 @@
+package controllers
+
+import (
+	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
+
+	"desk/internal/apperr"
+	"desk/internal/board"
+	"desk/internal/server/middleware"
+	"desk/internal/views"
+)
+
+func init() {
+	Register(func(app fiber.Router, d Deps) {
+		boardPage := func(c *fiber.Ctx, message string) (err error) {
+			data := views.BoardData{Error: message}
+			data.Project, _ = uuid.Parse(c.Query("project"))
+			if data.Projects, err = board.Projects(c.UserContext(), d.DB); err != nil {
+				return err
+			}
+			// One query per column, so old finished items can't crowd out open ones.
+			for _, s := range views.BoardColumns {
+				items, err := board.List(c.UserContext(), d.DB, board.Filter{Status: s, ProjectID: data.Project})
+				if err != nil {
+					return err
+				}
+				data.Items = append(data.Items, items...)
+			}
+			return Render(c, views.Board(data))
+		}
+		app.Get("/", func(c *fiber.Ctx) error { return boardPage(c, "") })
+
+		for _, l := range []struct{ status, empty, active string }{
+			{"inbox", "Nothing to triage.", "/inbox"},
+			{"later", "Nothing parked.", ""},
+			{"wontdo", "Nothing declined.", ""},
+		} {
+			app.Get("/"+l.status, func(c *fiber.Ctx) error {
+				items, err := board.List(c.UserContext(), d.DB, board.Filter{Status: l.status})
+				if err != nil {
+					return err
+				}
+				return Render(c, views.ItemList(board.Label(l.status), l.active, l.empty, items))
+			})
+		}
+
+		app.Post("/items", func(c *fiber.Ctx) error {
+			project, err := uuid.Parse(c.FormValue("project_id"))
+			if err != nil {
+				return apperr.ErrNotFound
+			}
+			if _, err := board.CreateTask(c.UserContext(), d.DB, project, c.FormValue("title"), c.FormValue("body")); err != nil {
+				return fail(c, err, func(msg string) error { return boardPage(c, msg) })
+			}
+			return seeOther(c, "/")
+		})
+
+		itemPage := func(c *fiber.Ctx, id uuid.UUID, message string) (err error) {
+			data := views.ItemData{Location: d.Location, Error: message}
+			if data.Item, err = board.Get(c.UserContext(), d.DB, id); err != nil {
+				return err
+			}
+			if data.History, err = board.History(c.UserContext(), d.DB, id, false); err != nil {
+				return err
+			}
+			return Render(c, views.ItemPage(data))
+		}
+
+		app.Get("/items/:id", func(c *fiber.Ctx) error {
+			id, err := ParamID(c, "id")
+			if err != nil {
+				return err
+			}
+			return itemPage(c, id, "")
+		})
+
+		me := func(c *fiber.Ctx) (string, error) {
+			members, err := d.Auth.Members(c.UserContext(), middleware.OrgID(c))
+			for _, m := range members {
+				if m.UserID == middleware.UserID(c) {
+					return m.Email, err
+				}
+			}
+			return "", err
+		}
+
+		app.Post("/items/:id/status", func(c *fiber.Ctx) error {
+			id, err := ParamID(c, "id")
+			if err != nil {
+				return err
+			}
+			by, err := me(c)
+			if err != nil {
+				return err
+			}
+			if err := board.SetStatus(c.UserContext(), d.DB, id, c.FormValue("status"), by); err != nil {
+				return fail(c, err, func(msg string) error { return itemPage(c, id, msg) })
+			}
+			return seeOther(c, views.ItemPath(id))
+		})
+
+		app.Post("/items/:id/comments", func(c *fiber.Ctx) error {
+			id, err := ParamID(c, "id")
+			if err != nil {
+				return err
+			}
+			by, err := me(c)
+			if err != nil {
+				return err
+			}
+			public := c.FormValue("kind") == "reply"
+			// A sender sees the author, so a reply doesn't carry a login email.
+			if public {
+				by = ""
+			}
+			body := c.FormValue("body")
+			item, err := board.AddComment(c.UserContext(), d.DB, id, body, by, public)
+			if err != nil {
+				return fail(c, err, func(msg string) error { return itemPage(c, id, msg) })
+			}
+			if public {
+				notifySender(d, item, body)
+			}
+			return seeOther(c, views.ItemPath(id))
+		})
+
+		projectsPage := func(c *fiber.Ctx, message string) (err error) {
+			data := views.ProjectsData{BaseURL: d.BaseURL, Error: message}
+			if data.Projects, err = board.Projects(c.UserContext(), d.DB); err != nil {
+				return err
+			}
+			role, err := d.Auth.RoleIn(c.UserContext(), middleware.UserID(c), middleware.OrgID(c))
+			if err != nil {
+				return err
+			}
+			if role != "owner" {
+				for i := range data.Projects {
+					data.Projects[i].Secret = ""
+				}
+			}
+			return Render(c, views.Projects(data))
+		}
+		app.Get("/projects", func(c *fiber.Ctx) error { return projectsPage(c, "") })
+		app.Post("/projects/:id/rotate", middleware.RequireOwner(d), func(c *fiber.Ctx) error {
+			id, err := ParamID(c, "id")
+			if err != nil {
+				return err
+			}
+			if err := board.RotateSecret(c.UserContext(), d.DB, id); err != nil {
+				return err
+			}
+			return seeOther(c, "/projects")
+		})
+		app.Post("/projects", middleware.RequireOwner(d), func(c *fiber.Ctx) error {
+			var types []string
+			for _, t := range board.Types {
+				if c.FormValue("type_"+t) != "" {
+					types = append(types, t)
+				}
+			}
+			if _, err := board.CreateProject(c.UserContext(), d.DB, c.FormValue("name"), types); err != nil {
+				return fail(c, err, func(msg string) error { return projectsPage(c, msg) })
+			}
+			return seeOther(c, "/projects")
+		})
+	})
+}

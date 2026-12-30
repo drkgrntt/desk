@@ -1,0 +1,15 @@
+# Local development database only.
+name: desk-dev
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-desk}
+      POSTGRES_USER: ${DB_USERNAME:-desk}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+volumes:
+  db:

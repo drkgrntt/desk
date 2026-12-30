@@ -1,0 +1,32 @@
+# desk
+
+A feedback and task board. People using your apps send bugs and ideas; they land
+in an inbox next to your own to-dos.
+
+## Run it locally
+
+Needs Go 1.26, Docker and `templ` (`go install github.com/a-h/templ/cmd/templ@v0.3.977`).
+
+```
+cp .env.example .env          # set DB_PASSWORD, TIMEZONE, APP_BASE_URL
+make docker-run               # local Postgres
+org=$(go run ./cmd/createorg -name "Personal")
+go run ./cmd/createuser -email you@example.com -org "$org" -role owner
+make run
+```
+
+There is no signup. `createuser -org <id> -join` adds an existing account to another org.
+
+## Connect an app
+
+Add a project on the Projects page and copy its three `DESK_` values into the app's
+`.env`. The app sends a signed-in user to `/f/<project>/enter?t=<token>`; the token
+is sealed as in `internal/sender`.
+
+## Claude Code
+
+Make a token on the Tokens page, then:
+
+```
+claude mcp add --transport http desk http://localhost:8094/mcp --header "Authorization: Bearer YOUR_TOKEN"
+```

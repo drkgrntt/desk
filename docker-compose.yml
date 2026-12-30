@@ -1,0 +1,9 @@
+services:
+  web:
+    build: .
+    container_name: desk-web
+    restart: unless-stopped
+    # Postgres runs natively on the host.
+    network_mode: host
+    env_file:
+      - .env
