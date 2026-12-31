@@ -12,7 +12,7 @@ This repo may become public: tracked files use `example.com`.
 
 ## Who can reach what
 
-- Every route needs a session except `/login`, `/health`, `/static/`, `/mcp` (bearer token) and `/f/`.
+- Every route needs a session except `/login`, `/health`, `/static/`, `/request-access` (GET only; 404 unless `ACCESS_FORM_URL` is set), `/mcp` (bearer token) and `/f/`.
 - Every `/f/` handler must prove the sender with a token sealed by the project's secret before it reads or writes. A sender sees only their own feedback and `reply` comments, never notes, status history or tasks.
 
 ## Tenancy rules (enforced by tests)
