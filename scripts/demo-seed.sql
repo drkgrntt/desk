@@ -11,7 +11,7 @@ INSERT INTO users (id, email, password_hash)
     ON CONFLICT (id) DO NOTHING;
 INSERT INTO memberships (user_id, org_id, role)
     VALUES ('de300000-0000-4000-8000-000000000002', 'de300000-0000-4000-8000-000000000001', 'member')
-    ON CONFLICT DO NOTHING;
+    ON CONFLICT (user_id, org_id) DO UPDATE SET role = 'member';
 
 CREATE TEMP TABLE demo ON COMMIT DROP AS
     SELECT 'de300000-0000-4000-8000-000000000001'::uuid AS org,
@@ -23,7 +23,7 @@ DELETE FROM projects   WHERE org_id = (SELECT org FROM demo);
 DELETE FROM api_tokens WHERE org_id = (SELECT org FROM demo);
 
 INSERT INTO projects (org_id, name, secret)
-SELECT demo.org, v.name, md5(random()::text) || md5(random()::text)
+SELECT demo.org, v.name, replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')
 FROM demo, (VALUES ('Bakery orders'), ('Volunteer scheduler'), ('Trail map')) v(name);
 
 INSERT INTO items (org_id, project_id, kind, type, status, title, body, reporter_email, reporter_name, page_url, created_at, updated_at)

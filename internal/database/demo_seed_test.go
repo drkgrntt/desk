@@ -84,5 +84,19 @@ func TestDemoSeedResetsOnlyTheDemoAccount(t *testing.T) {
 	if n := number(`SELECT count(*) FROM api_tokens WHERE org_id = $1`, demo); n != 0 {
 		t.Errorf("%d demo tokens survived the reset", n)
 	}
+
+	// The login is shared, so a reset puts its role back.
+	exec(`UPDATE memberships SET role = 'owner' WHERE org_id = 'de300000-0000-4000-8000-000000000001'`)
+	exec(string(script))
+	if n := number(`SELECT count(*) FROM memberships WHERE org_id = $1 AND role <> 'member'`, demo); n != 0 {
+		t.Errorf("%d demo memberships kept a raised role through a reset", n)
+	}
+
+	// Project secrets come from gen_random_uuid(), not random(): both halves
+	// are version 4 UUIDs without their dashes.
+	if n := number(`SELECT count(*) FROM projects WHERE org_id = $1
+		AND secret !~ '^[0-9a-f]{12}4[0-9a-f]{31}4[0-9a-f]{19}$'`, demo); n != 0 {
+		t.Errorf("%d demo project secrets are not made from gen_random_uuid()", n)
+	}
 	checkNeighbor()
 }

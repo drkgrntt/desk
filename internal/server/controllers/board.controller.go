@@ -129,7 +129,7 @@ func init() {
 				return fail(c, err, func(msg string) error { return itemPage(c, id, msg, body) })
 			}
 			if public {
-				notifySender(d, item, body)
+				notifySender(c.UserContext(), d, item, body)
 			}
 			return seeOther(c, views.ItemPath(id))
 		})

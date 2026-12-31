@@ -165,10 +165,14 @@ func endSessions(ctx context.Context, tx *sql.Tx, userID uuid.UUID, keep string)
 var ErrWrongPassword = errors.New("the current password is wrong")
 
 // ChangePassword is a signed-in user changing their own password. It needs the
-// current password, refuses a new one that is the same, and ends that account's
-// other sessions; the session holding keepToken stays. API tokens belong to an
-// org and are left alone.
-func (s *Service) ChangePassword(ctx context.Context, userID uuid.UUID, keepToken, current, next string) error {
+// current password, refuses a new one that is the same, and ends every session
+// of that account, the caller's included: the caller starts a fresh one. API
+// tokens belong to an org and are left alone. The demo account is shared, so its
+// password is fixed.
+func (s *Service) ChangePassword(ctx context.Context, userID uuid.UUID, current, next string) error {
+	if userID == DemoUserID {
+		return apperr.Invalid("This is the demo account, so its password can't be changed.")
+	}
 	var (
 		email string
 		hash  []byte
@@ -199,8 +203,8 @@ func (s *Service) ChangePassword(ctx context.Context, userID uuid.UUID, keepToke
 		`UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1`, userID, string(newHash)); err != nil {
 		return fmt.Errorf("change password: %w", err)
 	}
-	if err := endSessions(ctx, tx, userID, hashToken(keepToken)); err != nil {
-		return fmt.Errorf("end other sessions: %w", err)
+	if err := endSessions(ctx, tx, userID, ""); err != nil {
+		return fmt.Errorf("end sessions: %w", err)
 	}
 	return tx.Commit()
 }
