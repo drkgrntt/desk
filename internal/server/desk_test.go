@@ -134,7 +134,7 @@ func (f fixture) team(method, path string, form url.Values) (int, string) {
 
 func TestSignedOutSeesNothing(t *testing.T) {
 	f := setup(t)
-	for _, path := range []string{"/", "/inbox", "/later", "/wontdo", "/projects", "/tokens", "/members", "/items/" + uuid.NewString()} {
+	for _, path := range []string{"/", "/inbox", "/done", "/later", "/wontdo", "/projects", "/tokens", "/members", "/items/" + uuid.NewString()} {
 		if code, _ := f.as(nil, "GET", path, nil); code != 303 {
 			t.Errorf("GET %s = %d, want a redirect to login", path, code)
 		}
@@ -375,5 +375,32 @@ func TestCapsHoldUnderParallelSendsAndHistoryKeepsTheNewest(t *testing.T) {
 	h, _ := board.History(f.ctx, f.d.DB, items[0].ID, false)
 	if len(h) != 200 || h[199].Body != "note 204" {
 		t.Errorf("history: %d, last %q", len(h), h[len(h)-1].Body)
+	}
+}
+
+func TestOldDoneItemsLeaveTheBoard(t *testing.T) {
+	f := setup(t)
+	for title, days := range map[string]int{"Old finished": 31, "New finished": 29, "Old open": 31} {
+		id, err := board.CreateTask(f.ctx, f.d.DB, f.project.ID, title, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if title != "Old open" {
+			if err := board.SetStatus(f.ctx, f.d.DB, id, "done", "me"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := f.d.DB.Exec(`UPDATE items SET updated_at = $2 WHERE id = $1`, id, f.d.Now().AddDate(0, 0, -days)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, home := f.team("GET", "/", nil)
+	for title, want := range map[string]bool{"Old finished": false, "New finished": true, "Old open": true} {
+		if strings.Contains(home, title) != want {
+			t.Errorf("board shows %q = %v, want %v", title, !want, want)
+		}
+	}
+	if _, all := f.team("GET", "/done", nil); !strings.Contains(all, "Old finished") || !strings.Contains(all, "New finished") || strings.Contains(all, "Old open") {
+		t.Error("/done should list every done item and nothing else")
 	}
 }

@@ -20,7 +20,11 @@ func init() {
 			}
 			// One query per column, so old finished items can't crowd out open ones.
 			for _, s := range views.BoardColumns {
-				items, err := board.List(c.UserContext(), d.DB, board.Filter{Status: s, ProjectID: data.Project})
+				f := board.Filter{Status: s, ProjectID: data.Project}
+				if s == "done" {
+					f.ChangedSince = d.Now().Add(-board.DoneShownFor)
+				}
+				items, err := board.List(c.UserContext(), d.DB, f)
 				if err != nil {
 					return err
 				}
@@ -32,6 +36,7 @@ func init() {
 
 		for _, l := range []struct{ status, empty, active string }{
 			{"inbox", "Nothing to triage.", "/inbox"},
+			{"done", "Nothing finished yet.", ""},
 			{"later", "Nothing parked.", ""},
 			{"wontdo", "Nothing declined.", ""},
 		} {

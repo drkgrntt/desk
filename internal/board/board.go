@@ -43,6 +43,8 @@ const (
 	maxHistory = 200
 	// Keeps one sender from pushing everyone else out of the inbox.
 	openCap = 30
+	// DoneShownFor is how long an untouched done item stays on the board.
+	DoneShownFor = 30 * 24 * time.Hour
 )
 
 type Project struct {
@@ -185,6 +187,7 @@ type Filter struct {
 	Status        string
 	ProjectID     uuid.UUID // zero means all
 	ReporterEmail string    // set for a sender's own list: feedback only
+	ChangedSince  time.Time // zero means any age
 }
 
 const selectItem = `SELECT i.id, i.project_id, p.name, i.kind, i.type, i.status, i.title, i.body, i.page_url,
@@ -210,8 +213,10 @@ func List(ctx context.Context, db *sql.DB, f Filter) ([]Item, error) {
 		AND ($2 = '' OR i.status = $2)
 		AND ($3::uuid IS NULL OR i.project_id = $3)
 		AND ($4 = '' OR (i.reporter_email = $4 AND i.kind = 'feedback'))
+		AND ($6::timestamptz IS NULL OR i.updated_at >= $6)
 		ORDER BY i.updated_at DESC LIMIT $5`,
-		org, f.Status, uuid.NullUUID{UUID: f.ProjectID, Valid: f.ProjectID != uuid.Nil}, f.ReporterEmail, listLimit)
+		org, f.Status, uuid.NullUUID{UUID: f.ProjectID, Valid: f.ProjectID != uuid.Nil}, f.ReporterEmail, listLimit,
+		sql.NullTime{Time: f.ChangedSince, Valid: !f.ChangedSince.IsZero()})
 	if err != nil {
 		return nil, err
 	}
