@@ -28,7 +28,7 @@ is sealed as in `internal/sender`.
 
 ## Claude Code
 
-Make a token on the Tokens page, then:
+Make a token on Settings > API tokens, then:
 
 ```
 claude mcp add --transport http desk http://localhost:8094/mcp --header "Authorization: Bearer YOUR_TOKEN"
