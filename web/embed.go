@@ -14,6 +14,10 @@ var Static embed.FS
 // can't keep serving the old one after a deploy.
 var StylesheetURL = versioned("css/app.css")
 
+// ScriptURL is versioned for the same reason: an old script would skip the
+// confirmations and the time zone cookie.
+var ScriptURL = versioned("js/app.js")
+
 func versioned(name string) string {
 	b, err := Static.ReadFile("static/" + name)
 	if err != nil {

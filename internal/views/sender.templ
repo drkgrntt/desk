@@ -24,11 +24,11 @@ templ SenderHome(d SenderData) {
 				<label for="type">Type</label>
 				<select id="type" name="type">
 					for _, t := range d.Project.Types {
-						<option value={ t }>{ title(t) }</option>
+						<option value={ t } selected?={ t == d.Type }>{ title(t) }</option>
 					}
 				</select>
 			</div>
-			@TextArea("What happened, or what would you like?", "body", "", templ.Attributes{"required": true})
+			@TextArea("What happened, or what would you like?", "body", d.Body, templ.Attributes{"required": true, "autofocus": !d.Sent})
 			<div class="actions"><button type="submit">Send</button></div>
 		</form>
 		<h2>My feedback</h2>
@@ -72,7 +72,7 @@ templ SenderItem(d SenderData) {
 			}
 		</ul>
 		<form method="post" action={ templ.SafeURL(senderBase(d) + path("items", d.Item.ID) + "/reply") } class="form">
-			@TextArea("Reply", "body", "", templ.Attributes{"required": true})
+			@TextArea("Reply", "body", d.Body, templ.Attributes{"required": true})
 			<div class="actions"><button type="submit">Send reply</button></div>
 		</form>
 	}

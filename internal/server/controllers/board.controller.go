@@ -12,9 +12,11 @@ import (
 
 func init() {
 	Register(func(app fiber.Router, d Deps) {
-		boardPage := func(c *fiber.Ctx, message string) (err error) {
-			data := views.BoardData{Error: message}
+		boardPage := func(c *fiber.Ctx, data views.BoardData) (err error) {
 			data.Project, _ = uuid.Parse(c.Query("project"))
+			if data.Selected == uuid.Nil {
+				data.Selected = data.Project
+			}
 			if data.Projects, err = board.Projects(c.UserContext(), d.DB); err != nil {
 				return err
 			}
@@ -32,7 +34,7 @@ func init() {
 			}
 			return Render(c, views.Board(data))
 		}
-		app.Get("/", func(c *fiber.Ctx) error { return boardPage(c, "") })
+		app.Get("/", func(c *fiber.Ctx) error { return boardPage(c, views.BoardData{}) })
 
 		for _, l := range []struct{ status, empty, active string }{
 			{"inbox", "Nothing to triage.", "/inbox"},
@@ -54,14 +56,17 @@ func init() {
 			if err != nil {
 				return apperr.ErrNotFound
 			}
-			if _, err := board.CreateTask(c.UserContext(), d.DB, project, c.FormValue("title"), c.FormValue("body")); err != nil {
-				return fail(c, err, func(msg string) error { return boardPage(c, msg) })
+			title, body := c.FormValue("title"), c.FormValue("body")
+			if _, err := board.CreateTask(c.UserContext(), d.DB, project, title, body); err != nil {
+				return fail(c, err, func(msg string) error {
+					return boardPage(c, views.BoardData{Error: msg, Selected: project, Title: title, Body: body})
+				})
 			}
 			return seeOther(c, "/")
 		})
 
-		itemPage := func(c *fiber.Ctx, id uuid.UUID, message string) (err error) {
-			data := views.ItemData{Location: d.Location, Error: message}
+		itemPage := func(c *fiber.Ctx, id uuid.UUID, message, body string) (err error) {
+			data := views.ItemData{Location: d.Zone(c), Error: message, Body: body}
 			if data.Item, err = board.Get(c.UserContext(), d.DB, id); err != nil {
 				return err
 			}
@@ -76,7 +81,7 @@ func init() {
 			if err != nil {
 				return err
 			}
-			return itemPage(c, id, "")
+			return itemPage(c, id, "", "")
 		})
 
 		me := func(c *fiber.Ctx) (string, error) {
@@ -99,7 +104,7 @@ func init() {
 				return err
 			}
 			if err := board.SetStatus(c.UserContext(), d.DB, id, c.FormValue("status"), by); err != nil {
-				return fail(c, err, func(msg string) error { return itemPage(c, id, msg) })
+				return fail(c, err, func(msg string) error { return itemPage(c, id, msg, "") })
 			}
 			return seeOther(c, views.ItemPath(id))
 		})
@@ -121,7 +126,7 @@ func init() {
 			body := c.FormValue("body")
 			item, err := board.AddComment(c.UserContext(), d.DB, id, body, by, public)
 			if err != nil {
-				return fail(c, err, func(msg string) error { return itemPage(c, id, msg) })
+				return fail(c, err, func(msg string) error { return itemPage(c, id, msg, body) })
 			}
 			if public {
 				notifySender(d, item, body)
@@ -129,8 +134,8 @@ func init() {
 			return seeOther(c, views.ItemPath(id))
 		})
 
-		projectsPage := func(c *fiber.Ctx, message string) (err error) {
-			data := views.ProjectsData{BaseURL: d.BaseURL, Error: message}
+		projectsPage := func(c *fiber.Ctx, data views.ProjectsData) (err error) {
+			data.BaseURL = d.BaseURL
 			if data.Projects, err = board.Projects(c.UserContext(), d.DB); err != nil {
 				return err
 			}
@@ -145,7 +150,7 @@ func init() {
 			}
 			return Render(c, views.Projects(data))
 		}
-		app.Get("/projects", func(c *fiber.Ctx) error { return projectsPage(c, "") })
+		app.Get("/projects", func(c *fiber.Ctx) error { return projectsPage(c, views.ProjectsData{}) })
 		app.Post("/projects/:id/rotate", middleware.RequireOwner(d), func(c *fiber.Ctx) error {
 			id, err := ParamID(c, "id")
 			if err != nil {
@@ -164,7 +169,9 @@ func init() {
 				}
 			}
 			if _, err := board.CreateProject(c.UserContext(), d.DB, c.FormValue("name"), types); err != nil {
-				return fail(c, err, func(msg string) error { return projectsPage(c, msg) })
+				return fail(c, err, func(msg string) error {
+					return projectsPage(c, views.ProjectsData{Error: msg, Rejected: true, Name: c.FormValue("name"), Types: types})
+				})
 			}
 			return seeOther(c, "/projects")
 		})

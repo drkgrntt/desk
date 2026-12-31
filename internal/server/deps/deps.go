@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gofiber/fiber/v2"
+
 	"desk/internal/auth"
 	"desk/internal/dates"
 	"desk/internal/mail"
@@ -19,7 +21,7 @@ type Deps struct {
 	DB            *sql.DB
 	Auth          *auth.Service
 	Now           func() time.Time
-	Location      *time.Location // decides what "today" means
+	Location      *time.Location // the configured TIMEZONE; web requests use Zone
 	SecureCookies bool
 	Mail          mail.Sender // nil when email is off
 	BaseURL       string      // for links in email and in setup instructions
@@ -31,6 +33,22 @@ type Deps struct {
 
 // Today is the current date where the user is.
 func (d Deps) Today() dates.Date { return dates.Today(d.Now(), d.Location) }
+
+// Zone is where the person making a web request is: the browser's zone, which
+// app.js puts in the tz cookie, or else Location. The cookie is untrusted and
+// is only ever handed to LoadLocation.
+func (d Deps) Zone(c *fiber.Ctx) *time.Location {
+	name := c.Cookies("tz")
+	// LoadLocation reads "" as UTC and "Local" as the server's own zone.
+	if name == "" || name == "Local" || len(name) > 64 {
+		return d.Location
+	}
+	loc, err := time.LoadLocation(name)
+	if err != nil {
+		return d.Location
+	}
+	return loc
+}
 
 // New wires the standard dependencies with the real clock.
 func New(db *sql.DB, secureCookies bool, loc *time.Location) Deps {

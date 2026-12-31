@@ -1,6 +1,7 @@
 package views
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -29,6 +30,9 @@ type BoardData struct {
 	Projects []board.Project
 	Project  uuid.UUID
 	Error    string
+	// What a rejected new task held, so it can be shown again.
+	Selected    uuid.UUID
+	Title, Body string
 }
 
 func column(items []board.Item, status string) (out []board.Item) {
@@ -40,12 +44,17 @@ func column(items []board.Item, status string) (out []board.Item) {
 	return out
 }
 
+func (d ProjectsData) checked(t string) bool {
+	return !d.Rejected || slices.Contains(d.Types, t)
+}
+
 // ItemData is one item as the team sees it.
 type ItemData struct {
 	Item     board.Item
 	History  []board.Comment
 	Location *time.Location
 	Error    string
+	Body     string // a rejected note or reply
 }
 
 // ProjectsData is the projects page. Secrets show only to owners.
@@ -53,6 +62,11 @@ type ProjectsData struct {
 	Projects []board.Project
 	BaseURL  string
 	Error    string
+	// What a rejected new project held. Rejected tells no types ticked apart
+	// from a fresh form, which has them all ticked.
+	Rejected bool
+	Name     string
+	Types    []string
 }
 
 // SenderData is every page a sender sees. It carries no notes and no tasks.
@@ -65,6 +79,8 @@ type SenderData struct {
 	Location *time.Location
 	Sent     bool
 	Error    string
+	// What a rejected message held.
+	Type, Body string
 }
 
 func senderBase(d SenderData) string { return "/f/" + d.Project.ID.String() }
