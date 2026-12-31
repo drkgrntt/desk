@@ -19,7 +19,9 @@ type MembersData struct {
 
 templ Members(d MembersData) {
 	@Layout("Members", "/members") {
-		@PageHeader("Members")
+		@PageHeader("Members") {
+			<p class="muted count">{ plural(len(d.Members), "member") }</p>
+		}
 		<p class="muted">Everyone in this org has the same access to its records. Only owners manage tokens and members.</p>
 		@ErrorMessage(d.Error)
 		<ul class="items">
@@ -27,7 +29,10 @@ templ Members(d MembersData) {
 				<li class="item">
 					<div class="item-body">
 						<span>{ m.Email }</span>
-						<p class="muted">{ title(m.Role) } · joined { m.Joined.In(d.Location).Format("2006-01-02") }</p>
+						<p class="muted meta">
+							<span>{ title(m.Role) }</span>
+							<span>joined { m.Joined.In(d.Location).Format("2006-01-02") }</span>
+						</p>
 					</div>
 					if m.UserID == d.Self {
 						<span class="muted">You</span>

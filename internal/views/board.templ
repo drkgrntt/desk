@@ -9,12 +9,12 @@ templ itemCard(i board.Item) {
 	<li class="item">
 		<div class="item-body">
 			<a href={ templ.SafeURL(path("items", i.ID)) }>{ i.Title }</a>
-			<p class="muted">
-				{ i.Project } ·
+			<p class="muted meta">
+				<span>{ i.Project }</span>
 				if i.Kind == "task" {
-					task
+					<span>task</span>
 				} else {
-					{ i.Type }
+					<span>{ i.Type }</span>
 				}
 			</p>
 		</div>
@@ -23,7 +23,15 @@ templ itemCard(i board.Item) {
 
 templ Board(d BoardData) {
 	@Layout("Board", "/") {
-		@PageHeader("Board")
+		@PageHeader("Board") {
+			if len(d.Projects) > 0 {
+				<nav class="filters" aria-label="More">
+					<a class="button button-quiet" href="/done">All done</a>
+					<a class="button button-quiet" href="/later">Later</a>
+					<a class="button button-quiet" href="/wontdo">Won't do</a>
+				</nav>
+			}
+		}
 		@ErrorMessage(d.Error)
 		if len(d.Projects) == 0 {
 			if orgctx.IsOwner(ctx) {
@@ -32,15 +40,13 @@ templ Board(d BoardData) {
 				<p>Ask an owner to add a project to get started.</p>
 			}
 		} else {
-			<nav class="filters" aria-label="More">
-				<a class="button button-quiet" href="/done">All done</a>
-				<a class="button button-quiet" href="/later">Later</a>
-				<a class="button button-quiet" href="/wontdo">Won't do</a>
-			</nav>
 			<div class="columns">
 				for _, s := range BoardColumns {
-					<section>
-						<h2>{ board.Label(s) }</h2>
+					<section class={ laneClass(d.Items, s) }>
+						<div class="section-head">
+							<h2>{ board.Label(s) }</h2>
+							<span class="count">{ laneCount(d.Items, s) }</span>
+						</div>
 						<ul class="items">
 							for _, i := range column(d.Items, s) {
 								@itemCard(i)
@@ -69,7 +75,11 @@ templ Board(d BoardData) {
 
 templ ItemList(heading, active, empty string, items []board.Item) {
 	@Layout(heading, active) {
-		@PageHeader(heading)
+		@PageHeader(heading) {
+			if len(items) > 0 {
+				<p class="muted count">{ listed(len(items), "item") }</p>
+			}
+		}
 		if len(items) == 0 {
 			@EmptyState(empty)
 		}
@@ -85,10 +95,12 @@ templ ItemPage(d ItemData) {
 	@Layout(d.Item.Title, "") {
 		@PageHeader(d.Item.Title)
 		@ErrorMessage(d.Error)
-		<p class="muted">
-			{ d.Item.Project } · { d.Item.Type } { d.Item.Kind } · { when(d.Item.CreatedAt, d.Location) }
+		<p class="muted meta">
+			<span>{ d.Item.Project }</span>
+			<span>{ d.Item.Type } { d.Item.Kind }</span>
+			<span>{ when(d.Item.CreatedAt, d.Location) }</span>
 			if d.Item.ReporterEmail != "" {
-				· { d.Item.ReporterName } { d.Item.ReporterEmail }
+				<span>{ d.Item.ReporterName } { d.Item.ReporterEmail }</span>
 			}
 		</p>
 		if d.Item.PageURL != "" {
@@ -102,19 +114,20 @@ templ ItemPage(d ItemData) {
 					<option value={ s } selected?={ s == d.Item.Status }>{ board.Label(s) }</option>
 				}
 			</select>
-			<button type="submit">Move</button>
+			<button type="submit" class="button-quiet">Move</button>
 		</form>
 		<h2>History</h2>
 		<ul class="items">
 			for _, c := range d.History {
 				<li class="item">
 					<div class="item-body">
-						<p class="muted">
-							{ who(c) } · { when(c.CreatedAt, d.Location) } ·
+						<p class="muted meta">
+							<span>{ who(c) }</span>
+							<span>{ when(c.CreatedAt, d.Location) }</span>
 							if c.Kind == "reply" {
-								sender can see this
+								<span>sender can see this</span>
 							} else {
-								private
+								<span>private</span>
 							}
 						</p>
 						<p class="text">{ c.Body }</p>

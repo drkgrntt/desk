@@ -35,8 +35,10 @@ func SenderLabel(status string) string {
 	return map[string]string{"inbox": "Received", "todo": "Planned", "doing": "In progress", "done": "Done", "later": "Noted for later", "wontdo": "Not planned"}[status]
 }
 
+// ListLimit is the most items List returns.
+const ListLimit = 100
+
 const (
-	listLimit  = 100
 	maxTitle   = 200
 	maxBody    = 5000
 	hourlyCap  = 20
@@ -215,7 +217,7 @@ func List(ctx context.Context, db *sql.DB, f Filter) ([]Item, error) {
 		AND ($4 = '' OR (i.reporter_email = $4 AND i.kind = 'feedback'))
 		AND ($6::timestamptz IS NULL OR i.updated_at >= $6)
 		ORDER BY i.updated_at DESC LIMIT $5`,
-		org, f.Status, uuid.NullUUID{UUID: f.ProjectID, Valid: f.ProjectID != uuid.Nil}, f.ReporterEmail, listLimit,
+		org, f.Status, uuid.NullUUID{UUID: f.ProjectID, Valid: f.ProjectID != uuid.Nil}, f.ReporterEmail, ListLimit,
 		sql.NullTime{Time: f.ChangedSince, Valid: !f.ChangedSince.IsZero()})
 	if err != nil {
 		return nil, err
