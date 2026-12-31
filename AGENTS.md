@@ -17,7 +17,7 @@ This repo may become public: tracked files use `example.com`.
 
 ## Tenancy rules (enforced by tests)
 
-`internal/apperr`, `internal/orgctx`, `internal/database` and the SQL lint are thin wrappers over `github.com/drkgrntt/appkit`; change shared behavior there.
+`internal/apperr`, `internal/orgctx`, `internal/database`, the SQL lint and the rate limit, header and origin middleware are thin wrappers over `github.com/drkgrntt/appkit`; change shared behavior there.
 
 1. Every owned table has `org_id NOT NULL`, and every statement on it filters or inserts `org_id`.
 2. The org comes from the session, the API token, or a sender's project; never from a form or query value.

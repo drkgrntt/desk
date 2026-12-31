@@ -4,11 +4,11 @@ package deps
 import (
 	"database/sql"
 	"log/slog"
-	"net/url"
-	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+
+	"github.com/drkgrntt/appkit/httpx"
 
 	"desk/internal/auth"
 	"desk/internal/dates"
@@ -62,9 +62,7 @@ func ParseAccessFormURL(raw string) string {
 	if raw == "" {
 		return ""
 	}
-	u, err := url.Parse(raw)
-	// A quote, comma or semicolon in the host would add a directive to the CSP.
-	if err != nil || u.Scheme != "https" || u.Host == "" || strings.ContainsAny(u.Host, "'\";,") {
+	if !httpx.ValidFormURL(raw) {
 		slog.Warn("ACCESS_FORM_URL is not an absolute https URL; request-access is off")
 		return ""
 	}
@@ -74,9 +72,5 @@ func ParseAccessFormURL(raw string) string {
 // AccessFormOrigin is the scheme and host of a form URL that ParseAccessFormURL
 // accepted. It is what the request-access page allows form posts to.
 func AccessFormOrigin(formURL string) string {
-	u, err := url.Parse(formURL)
-	if err != nil {
-		return ""
-	}
-	return u.Scheme + "://" + u.Host
+	return httpx.FormOrigin(formURL)
 }
