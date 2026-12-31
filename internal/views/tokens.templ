@@ -69,7 +69,7 @@ templ Tokens(d TokensData) {
 		}
 		<h2>New token</h2>
 		<form method="post" action="/tokens" class="form">
-			@FormField("Name", "name", "text", d.Name, templ.Attributes{"required": true, "maxlength": "100"})
+			@FormField("Name", "name", "text", d.Name, templ.Attributes{"required": true, "maxlength": "100", "autofocus": len(d.Tokens) == 0})
 			<div>
 				<label><input type="checkbox" name="can_write" value="1" checked?={ d.CanWrite }/> Allow changes</label>
 			</div>

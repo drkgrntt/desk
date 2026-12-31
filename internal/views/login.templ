@@ -6,8 +6,8 @@ templ Login(email, message string, requestAccess bool) {
 			<h1>desk</h1>
 			@ErrorMessage(message)
 			<form method="post" action="/login" class="form">
-				@FormField("Email", "email", "email", email, templ.Attributes{"required": true, "autocomplete": "username"})
-				@FormField("Password", "password", "password", "", templ.Attributes{"required": true, "autocomplete": "current-password"})
+				@FormField("Email", "email", "email", email, templ.Attributes{"required": true, "autocomplete": "username", "autofocus": email == ""})
+				@FormField("Password", "password", "password", "", templ.Attributes{"required": true, "autocomplete": "current-password", "autofocus": email != ""})
 				<button type="submit">Log in</button>
 			</form>
 			if requestAccess {

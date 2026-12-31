@@ -68,7 +68,13 @@ type fixture struct {
 
 func setup(t *testing.T) fixture {
 	t.Helper()
-	d := deps.New(testutil.NewDB(t), true, time.UTC)
+	return setupIn(t, time.UTC)
+}
+
+// setupIn is setup with loc as the configured TIMEZONE.
+func setupIn(t *testing.T, loc *time.Location) fixture {
+	t.Helper()
+	d := deps.New(testutil.NewDB(t), true, loc)
 	box := &outbox{}
 	d.Mail = box
 	app, err := server.New(d, base)

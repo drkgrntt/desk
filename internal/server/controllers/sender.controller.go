@@ -42,7 +42,7 @@ func init() {
 			return fiber.NewError(fiber.StatusUnauthorized, "This link has expired. Open Feedback in the app again.")
 		}
 		signedIn := func(c *fiber.Ctx) (views.SenderData, sender.Identity, error) {
-			data := views.SenderData{Location: d.Location}
+			data := views.SenderData{Location: d.Zone(c)}
 			p, err := project(c)
 			if err != nil {
 				return data, sender.Identity{}, err
@@ -103,6 +103,7 @@ func init() {
 			if err != nil {
 				return fail(c, err, func(msg string) error {
 					data.Error = msg
+					data.Type, data.Body = c.FormValue("type"), c.FormValue("body")
 					return home(c, data)
 				})
 			}
@@ -143,6 +144,7 @@ func init() {
 			if err != nil {
 				return fail(c, err, func(msg string) error {
 					data.Error = msg
+					data.Body = c.FormValue("body")
 					return itemPage(c, data)
 				})
 			}

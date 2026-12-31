@@ -15,6 +15,9 @@ go run ./cmd/createuser -email you@example.com -org "$org" -role owner
 make run
 ```
 
+Pages show times in the browser's time zone. `TIMEZONE` is used for MCP, backups and
+a browser that hasn't sent its zone yet.
+
 There is no signup. `createuser -org <id> -join` adds an existing account to another org.
 
 ## Connect an app
