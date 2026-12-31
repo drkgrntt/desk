@@ -2,6 +2,7 @@ package views
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -46,6 +47,43 @@ func column(items []board.Item, status string) (out []board.Item) {
 
 func (d ProjectsData) checked(t string) bool {
 	return !d.Rejected || slices.Contains(d.Types, t)
+}
+
+// laneClass dims an empty column and sets the finished one apart.
+func laneClass(items []board.Item, status string) string {
+	c := "lane"
+	if len(column(items, status)) == 0 {
+		c += " lane-empty"
+	}
+	if status == "done" {
+		c += " lane-done"
+	}
+	return c
+}
+
+// laneCount is how many items a column holds, marked when the list was cut off.
+func laneCount(items []board.Item, status string) string {
+	n := len(column(items, status))
+	if n >= board.ListLimit {
+		return strconv.Itoa(n) + "+"
+	}
+	return strconv.Itoa(n)
+}
+
+// listed counts a list that stops at board.ListLimit, so a full one isn't read
+// as the whole total.
+func listed(n int, word string) string {
+	if n >= board.ListLimit {
+		return "latest " + plural(n, word)
+	}
+	return plural(n, word)
+}
+
+func plural(n int, word string) string {
+	if n != 1 {
+		word += "s"
+	}
+	return strconv.Itoa(n) + " " + word
 }
 
 // ItemData is one item as the team sees it.

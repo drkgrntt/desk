@@ -32,7 +32,11 @@ func creatorName(email string) string {
 
 templ Tokens(d TokensData) {
 	@Layout("API tokens", "/tokens") {
-		@PageHeader("API tokens")
+		@PageHeader("API tokens") {
+			if len(d.Tokens) > 0 {
+				<p class="muted count">{ plural(len(d.Tokens), "token") }</p>
+			}
+		}
 		<p class="muted">Tokens let Claude Code read and change your desk at /mcp.</p>
 		@ErrorMessage(d.Error)
 		if d.Created != "" {
@@ -48,14 +52,14 @@ templ Tokens(d TokensData) {
 					<li class="item">
 						<div class="item-body">
 							<span>{ t.Name }</span>
-							<p class="muted">
+							<p class="muted meta">
 								if t.CanWrite {
-									Read and write
+									<span>Read and write</span>
 								} else {
-									Read only
+									<span>Read only</span>
 								}
-								· made by { creatorName(t.CreatedBy) }
-								· last used { tokenTime(t.LastUsedAt, d.Location) }
+								<span>made by { creatorName(t.CreatedBy) }</span>
+								<span>last used { tokenTime(t.LastUsedAt, d.Location) }</span>
 							</p>
 						</div>
 						if t.RevokedAt == nil {

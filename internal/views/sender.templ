@@ -31,7 +31,12 @@ templ SenderHome(d SenderData) {
 			@TextArea("What happened, or what would you like?", "body", d.Body, templ.Attributes{"required": true, "autofocus": !d.Sent})
 			<div class="actions"><button type="submit">Send</button></div>
 		</form>
-		<h2>My feedback</h2>
+		<div class="section-head">
+			<h2>My feedback</h2>
+			if len(d.Items) > 0 {
+				<p class="muted">{ listed(len(d.Items), "item") }</p>
+			}
+		</div>
 		if len(d.Items) == 0 {
 			@EmptyState("Nothing sent yet.")
 		}
@@ -52,19 +57,22 @@ templ SenderItem(d SenderData) {
 	@senderShell(d) {
 		<p><a href={ templ.SafeURL(senderBase(d)) }>Back</a></p>
 		<h2>{ d.Item.Title }</h2>
-		<p class="muted">{ board.SenderLabel(d.Item.Status) } · { when(d.Item.CreatedAt, d.Location) }</p>
+		<p class="muted meta">
+			<span>{ board.SenderLabel(d.Item.Status) }</span>
+			<span>{ when(d.Item.CreatedAt, d.Location) }</span>
+		</p>
 		<p class="text">{ d.Item.Body }</p>
 		<ul class="items">
 			for _, c := range d.History {
 				<li class="item">
 					<div class="item-body">
-						<p class="muted">
+						<p class="muted meta">
 							if c.FromSender {
-								You
+								<span>You</span>
 							} else {
-								{ who(c) }
+								<span>{ who(c) }</span>
 							}
-							· { when(c.CreatedAt, d.Location) }
+							<span>{ when(c.CreatedAt, d.Location) }</span>
 						</p>
 						<p class="text">{ c.Body }</p>
 					</div>
