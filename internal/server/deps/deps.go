@@ -3,6 +3,7 @@ package deps
 
 import (
 	"database/sql"
+	"github.com/drkgrntt/appkit/account"
 	"log/slog"
 	"time"
 
@@ -29,6 +30,8 @@ type Deps struct {
 	AccessFormURL string
 	// TurnstileSiteKey is the public key of the human check on that form.
 	TurnstileSiteKey string
+	// Tasks sends account email after the response has gone.
+	Tasks *account.Tasks
 }
 
 // Today is the current date where the user is.
@@ -52,7 +55,7 @@ func (d Deps) Zone(c *fiber.Ctx) *time.Location {
 
 // New wires the standard dependencies with the real clock.
 func New(db *sql.DB, secureCookies bool, loc *time.Location) Deps {
-	return Deps{DB: db, Auth: auth.New(db), Now: time.Now, Mail: mail.FromEnv(), Location: loc, SecureCookies: secureCookies}
+	return Deps{DB: db, Tasks: account.NewTasks(), Auth: auth.New(db), Now: time.Now, Mail: mail.FromEnv(), Location: loc, SecureCookies: secureCookies}
 }
 
 // ParseAccessFormURL returns raw if it is an absolute https URL. Anything else

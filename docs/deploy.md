@@ -34,7 +34,7 @@ org and account (first run only).
 
 Then in Cloudflare turn **Email Address Obfuscation** off (it injects a script the app's security policy blocks).
 
-Email needs `MG_DOMAIN`, `MG_KEY` and `MG_FROM` in `.env`; without all three it is off.
+Email needs `MG_DOMAIN`, `MG_KEY` and `MG_FROM` in `.env`; without all three it is off. It also carries "Forgot password?" and the account email change.
 
 ## 3. Check
 
