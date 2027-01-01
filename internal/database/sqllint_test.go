@@ -16,7 +16,7 @@ import (
 const senderLookup = `SELECT org_id, name, types, secret FROM projects WHERE id = $1`
 
 var rules = sqllint.Rules{
-	Tables: []string{"projects", "items", "comments", "api_tokens", "sessions", "invites", "oauth_grants", "oauth_tokens"},
+	Tables: []string{"projects", "items", "comments", "api_tokens", "sessions", "invites", "oauth_grants", "oauth_tokens", "usage_counts"},
 	Exempt: []string{senderLookup},
 }
 

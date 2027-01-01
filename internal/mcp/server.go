@@ -12,6 +12,7 @@ import (
 	"runtime/debug"
 	"time"
 
+	"github.com/drkgrntt/appkit/usage"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"desk/internal/apperr"
@@ -96,6 +97,7 @@ func add[In any](s *sdk.Server, name, description string, readOnly bool, fn func
 		defer cancel()
 		out, err := fn(ctx, in)
 		if err == nil {
+			usage.CountTool(ctx, name)
 			return nil, out, nil
 		}
 		if msg, ok := apperr.Message(err); ok {

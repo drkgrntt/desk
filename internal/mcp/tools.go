@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 
+	"github.com/drkgrntt/appkit/usage"
 	"github.com/google/uuid"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -45,7 +46,14 @@ func parseID(label, s string) (uuid.UUID, error) {
 	return v, nil
 }
 
+type usageInput struct {
+	Days  int  `json:"days,omitempty"`
+	ByDay bool `json:"by_day,omitempty"`
+}
+
 func (t tools) addReadTools(s *sdk.Server) {
+	add(s, "usage_report", "How often each signed-in page (by route pattern) and tool was used over the last days (default 30, at most 365; by_day splits them by UTC day). Owners only: your org's, by member.", true,
+		func(ctx context.Context, in usageInput) (any, error) { return usage.Read(ctx, in.Days, in.ByDay) })
 	add(s, "list_projects", "Projects that have a board.", true, func(ctx context.Context, _ none) (any, error) {
 		p, err := board.Projects(ctx, t.DB)
 		return map[string]any{"items": p}, err

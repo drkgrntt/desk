@@ -21,6 +21,8 @@ This repo may become public: tracked files use `example.com`.
 
 MCP clients can also sign in with OAuth: appkit's `oauth` package, mounted from `controllers/oauth.controller.go` (`/oauth/*`, metadata under `/.well-known/`; only `/oauth/register` and `/oauth/token` skip the origin check). A connection is for one org, and only an owner can make one. Disconnect, a new password, sign out everywhere, removing the member and demoting them end it; API tokens are separate and unchanged. The redirect address list is in appkit (`oauth/redirect.go`).
 
+Usage counts: appkit's `usage` package counts signed-in pages (by route pattern) and MCP tool calls per org, user and UTC day in `usage_counts`, kept a year, and the demo is left out (`middleware/usage.go`). An owner reads their org's with the `usage_report` tool. Only a route pattern or a registered tool name is ever stored: never pass it request text. Its age-based prune is the one delete that spans orgs, and it lives in appkit.
+
 1. Every owned table has `org_id NOT NULL`, and every statement on it filters or inserts `org_id`.
 2. The org comes from the session, the API token, or a sender's project; never from a form or query value.
 3. The one lookup without an org is `ProjectForSender`, named in `sqllint_test.go`.

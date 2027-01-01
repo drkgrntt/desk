@@ -11,6 +11,7 @@ import (
 
 	"github.com/drkgrntt/appkit/httpx"
 	"github.com/drkgrntt/appkit/oauth"
+	"github.com/drkgrntt/appkit/usage"
 	"github.com/google/uuid"
 
 	"desk/internal/auth"
@@ -36,6 +37,8 @@ type Deps struct {
 	Tasks *account.Tasks
 	// OAuth keeps the connections made by signing in from an MCP client.
 	OAuth oauth.Store
+	// Usage counts which pages and MCP tools are used. main closes it.
+	Usage *usage.Recorder
 }
 
 // Today is the current date where the user is.
@@ -67,7 +70,7 @@ var connections = oauth.New(oauth.Options{
 
 // New wires the standard dependencies with the real clock.
 func New(db *sql.DB, secureCookies bool, loc *time.Location) Deps {
-	return Deps{DB: db, OAuth: connections, Tasks: account.NewTasks(), Auth: auth.New(db), Now: time.Now, Mail: mail.FromEnv(), Location: loc, SecureCookies: secureCookies}
+	return Deps{DB: db, OAuth: connections, Usage: usage.New(db, usage.Options{Orgs: true}), Tasks: account.NewTasks(), Auth: auth.New(db), Now: time.Now, Mail: mail.FromEnv(), Location: loc, SecureCookies: secureCookies}
 }
 
 // ParseAccessFormURL returns raw if it is an absolute https URL. Anything else
