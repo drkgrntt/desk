@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/drkgrntt/appkit/oauth"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 
@@ -82,7 +83,8 @@ func init() {
 				return err
 			}
 			middleware.SetSessionCookie(c, token, d.SecureCookies)
-			return c.Redirect("/", fiber.StatusSeeOther)
+			// Back to the consent page, for someone who came from an MCP client.
+			return c.Redirect(oauth.AfterLogin(c, "/"), fiber.StatusSeeOther)
 		})
 
 		// Switching checks membership in the database, so an id the user does not

@@ -10,6 +10,8 @@ import (
 	"github.com/gofiber/fiber/v2"
 
 	"github.com/drkgrntt/appkit/httpx"
+	"github.com/drkgrntt/appkit/oauth"
+	"github.com/google/uuid"
 
 	"desk/internal/auth"
 	"desk/internal/dates"
@@ -32,6 +34,8 @@ type Deps struct {
 	TurnstileSiteKey string
 	// Tasks sends account email after the response has gone.
 	Tasks *account.Tasks
+	// OAuth keeps the connections made by signing in from an MCP client.
+	OAuth oauth.Store
 }
 
 // Today is the current date where the user is.
@@ -53,9 +57,17 @@ func (d Deps) Zone(c *fiber.Ctx) *time.Location {
 	return loc
 }
 
+// connections is sign-in for MCP clients. The demo account and org never
+// connect one.
+var connections = oauth.New(oauth.Options{
+	Name: "desk", Orgs: true,
+	BlockedUsers: []uuid.UUID{auth.DemoUserID},
+	BlockedOrgs:  []uuid.UUID{auth.DemoOrgID},
+})
+
 // New wires the standard dependencies with the real clock.
 func New(db *sql.DB, secureCookies bool, loc *time.Location) Deps {
-	return Deps{DB: db, Tasks: account.NewTasks(), Auth: auth.New(db), Now: time.Now, Mail: mail.FromEnv(), Location: loc, SecureCookies: secureCookies}
+	return Deps{DB: db, OAuth: connections, Tasks: account.NewTasks(), Auth: auth.New(db), Now: time.Now, Mail: mail.FromEnv(), Location: loc, SecureCookies: secureCookies}
 }
 
 // ParseAccessFormURL returns raw if it is an absolute https URL. Anything else
