@@ -25,7 +25,7 @@ func dynamicProblem(sql string) string { return rules.DynamicProblem("", sql) }
 func sqlProblem(sql string) string { return rules.Problem(sql) }
 
 func TestEverySQLStatementFiltersByOrg(t *testing.T) {
-	rules.Scan(t, 20, "../../internal", "../../cmd")
+	rules.Scan(t, 14, "../../internal", "../../cmd")
 }
 
 // The lint must be able to fail, or it protects nothing.
